@@ -15,18 +15,9 @@ router.get('/admin-signup-status', async (req, res) => {
     if (admins.length === 0) {
       return res.status(200).json({ canSignup: true, mode: 'create' });
     }
-
-    const seededUsername = process.env.ADMIN_USERNAME;
-    const seededPassword = process.env.ADMIN_PASSWORD;
-    const canReplaceSeededAdmin = admins.length === 1 &&
-      seededUsername &&
-      seededPassword &&
-      admins[0].username === seededUsername &&
-      await bcrypt.compare(seededPassword, admins[0].password);
-
     return res.status(200).json({
-      canSignup: Boolean(canReplaceSeededAdmin),
-      mode: canReplaceSeededAdmin ? 'replace' : null,
+      canSignup: false,
+      mode: null,
     });
   } catch (err) {
     console.error('Admin signup status error:', err);
@@ -56,31 +47,7 @@ router.post('/admin-signup', async (req, res) => {
         password: await bcrypt.hash(password, 10),
       });
     } else {
-      const existingAdmin = admins[0];
-      const seededUsername = process.env.ADMIN_USERNAME;
-      const seededPassword = process.env.ADMIN_PASSWORD;
-      const canReplaceSeededAdmin = admins.length === 1 &&
-        seededUsername &&
-        seededPassword &&
-        existingAdmin.username === seededUsername &&
-        await bcrypt.compare(seededPassword, existingAdmin.password);
-
-      if (!canReplaceSeededAdmin) {
-        return res.status(409).json({ message: 'Admin setup is closed. Please sign in.' });
-      }
-
-      if (
-        typeof currentUsername !== 'string' ||
-        currentUsername.trim() !== existingAdmin.username ||
-        typeof currentPassword !== 'string' ||
-        !(await bcrypt.compare(currentPassword, existingAdmin.password))
-      ) {
-        return res.status(401).json({ message: 'Current Admin credentials are incorrect' });
-      }
-
-      existingAdmin.username = username.trim();
-      existingAdmin.password = await bcrypt.hash(password, 10);
-      admin = await existingAdmin.save();
+      return res.status(409).json({ message: 'Admin setup is closed. Change credentials from Admin Settings.' });
     }
 
     const token = jwt.sign(

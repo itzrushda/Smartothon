@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import API from '../api/axios';
@@ -81,55 +81,15 @@ const AuthForm = ({ title, subtitle, role, loginEndpoint, redirectTo, linkTo, li
 };
 
 const AdminLogin = () => (
-  <AdminLoginForm />
+  <AuthForm
+    title="Admin Login"
+    subtitle="Access the admin control panel"
+    role="admin"
+    loginEndpoint="/auth/admin-login"
+    redirectTo="/admin/dashboard"
+    linkTo="/cl/login"
+    linkLabel="Are you a CL? Login here →"
+  />
 );
-
-const AdminLoginForm = () => {
-  const [signupStatus, setSignupStatus] = useState({ loading: true, canSignup: false, error: '' });
-
-  const checkSignupStatus = useCallback(async () => {
-    setSignupStatus({ loading: true, canSignup: false, error: '' });
-    try {
-      const { data } = await API.get('/auth/admin-signup-status');
-      setSignupStatus({ loading: false, canSignup: data.canSignup, error: '' });
-    } catch (err) {
-      setSignupStatus({
-        loading: false,
-        canSignup: false,
-        error: err.response?.data?.message || 'Could not check Admin account setup status.',
-      });
-    }
-  }, []);
-
-  useEffect(() => {
-    checkSignupStatus();
-  }, [checkSignupStatus]);
-
-  return (
-    <AuthForm
-      title="Admin Login"
-      subtitle="Access the admin control panel"
-      role="admin"
-      loginEndpoint="/auth/admin-login"
-      redirectTo="/admin/dashboard"
-      linkTo="/cl/login"
-      linkLabel="Are you a CL? Login here →"
-      footerContent={
-        signupStatus.canSignup ? (
-          <Link to="/admin/signup" style={{ color: '#00d4ff', fontSize: '0.83rem', textDecoration: 'none' }}>
-            First time? Set up Admin credentials →
-          </Link>
-        ) : !signupStatus.loading && signupStatus.error ? (
-          <div role="alert" style={{ color: '#ef4444', fontSize: '0.82rem' }}>
-            {signupStatus.error}{' '}
-            <button type="button" onClick={checkSignupStatus} style={{ color: 'inherit', background: 'none', border: 0, textDecoration: 'underline', cursor: 'pointer' }}>
-              Retry
-            </button>
-          </div>
-        ) : null
-      }
-    />
-  );
-};
 
 export default AdminLogin;

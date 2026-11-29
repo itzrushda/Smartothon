@@ -5,7 +5,6 @@ import ProtectedRoute from './components/ProtectedRoute';
 
 import Landing from './pages/Landing';
 import AdminLogin from './pages/AdminLogin';
-import AdminSignup from './pages/AdminSignup';
 import AdminDashboard from './pages/AdminDashboard';
 import AdminCLs from './pages/AdminCLs';
 import AdminRegistrations from './pages/AdminRegistrations';
@@ -24,7 +23,6 @@ function App() {
           <Route path="/" element={<CLLogin />} />
           <Route path="/home" element={<Landing />} />
           <Route path="/admin/login" element={<AdminLogin />} />
-          <Route path="/admin/signup" element={<AdminSignup />} />
           <Route path="/cl/login" element={<CLLogin />} />
           <Route path="/cl/signup" element={<CLSignup />} />
 
