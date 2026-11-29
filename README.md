@@ -1,0 +1,94 @@
+# 🚀 Smartothon — Innovation Gateway Webapp
+
+> **React + Node.js + MongoDB** event registration portal for Smart-o-thon 2026
+
+---
+
+## 👥 Roles
+
+| Role | Access |
+|------|--------|
+| **Admin** | Create/delete CL accounts, Approve/Reject registrations (with reason), Change own credentials, View stats |
+| **CL (Class Leader)** | Login → Register students for events → Track submission status |
+
+> 🔑 **Students do NOT login** — their CL registers them on their behalf.
+
+---
+
+## 🎪 Events
+
+- ⚔️ Tech Battle
+- 👁️ Blind Coding
+- 🚀 Founder Arena (Startup Pitch)
+- 🎨 Palette of Pixels
+- 🗺️ Trail Hunt
+
+---
+
+## 🛠️ Setup & Run
+
+### Prerequisites
+- Node.js (v18+)
+- MongoDB running locally on port 27017
+
+### 1. Backend
+```
+cd backend
+npm install
+node server.js
+```
+Runs on: http://localhost:5000
+
+### 2. Frontend
+```
+cd frontend
+npm install
+npm start
+```
+Runs on: http://localhost:3000
+
+---
+
+## 🔐 Admin Setup
+
+On a fresh database, open **Admin Login → Set up Admin credentials** to create the
+first Admin account. On a database with the original seeded Admin, this setup
+can replace those credentials after verifying the current Admin username and
+password. After setup, sign in with the new credentials; username/password
+changes are also available from **Admin → Settings**.
+
+---
+
+## 📋 Registration Flow
+
+```
+CL Login
+  ↓
+Fill: Student Name + Roll No + Select one or more Games/Events
+  ↓
+Submit → One pending registration per selected game/event
+  ↓
+Admin Reviews → APPROVE ✅  or  REJECT ❌ (with reason)
+  ↓
+CL sees updated status on dashboard
+```
+
+---
+
+## 📁 Project Structure
+
+```
+Smartothon/
+├── backend/
+│   ├── models/        → Admin.js, CL.js, Registration.js
+│   ├── routes/        → auth.js, admin.js, cl.js
+│   ├── middleware/    → auth.js (JWT verify)
+│   ├── .env
+│   └── server.js
+└── frontend/
+    └── src/
+        ├── pages/     → Landing, AdminLogin, CLLogin, Dashboards...
+        ├── components/ → Sidebar, ProtectedRoute, StatsCard
+        ├── context/   → AuthContext.js
+        └── api/       → axios.js
+```
