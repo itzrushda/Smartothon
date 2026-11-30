@@ -1,6 +1,6 @@
 # 🚀 Smartothon — Innovation Gateway Webapp
 
-> **React + Node.js + MongoDB** event registration portal for Smart-o-thon 2026
+> **React + Node.js + Firebase Cloud Firestore** event registration portal for Smart-o-thon 2026
 
 ---
 
@@ -29,15 +29,29 @@
 
 ### Prerequisites
 - Node.js (v18+)
-- MongoDB running locally on port 27017
+- Access to the Firebase project and its Standard Firestore database
+- A local Firebase service-account key for the backend (never commit this key)
 
 ### 1. Backend
 ```
 cd backend
 npm install
-node server.js
+npm start
 ```
-Runs on: http://localhost:5000
+
+Add `FIREBASE_PROJECT_ID=smart-o-thon-1d0dd` and
+`GOOGLE_APPLICATION_CREDENTIALS=./firebase-service-account.json` to
+`backend/.env`. Keep any existing `JWT_SECRET`; if creating `.env` from
+`.env.example`, replace its placeholder with a long random value.
+Save the local service-account key as `backend/firebase-service-account.json`;
+it is ignored by Git and must never be committed. Firestore rules and indexes
+can be deployed with:
+
+```
+npx -y firebase-tools@latest deploy --only firestore:rules,firestore:indexes
+```
+
+The backend runs on: http://localhost:5000
 
 ### 2. Frontend
 ```
@@ -52,6 +66,16 @@ The frontend is built and deployed automatically to GitHub Pages when changes ar
 In the repository settings, set **Pages → Build and deployment → Source** to **GitHub Actions**.
 GitHub Pages hosts only the frontend; login and other API requests also need a publicly hosted backend
 and a `REACT_APP_API_BASE_URL` configured for the frontend build.
+
+### Netlify + Render
+The root `netlify.toml` configures Netlify to build and publish the frontend. Connect the repository
+to Netlify and use the settings from that file. Set `REACT_APP_API_BASE_URL` in the Netlify site
+environment to the deployed backend URL ending in `/api`, then redeploy the frontend.
+
+The root `render.yaml` configures the Express backend as a Render web service. Deploy the blueprint
+from the repository and set `FIREBASE_SERVICE_ACCOUNT` to the Firebase service-account JSON as a
+single-line JSON value in Render's environment settings. Keep the key private; do not commit it.
+Render generates `JWT_SECRET` for the service. Firestore remains the database.
 
 ---
 
@@ -86,10 +110,10 @@ CL sees updated status on dashboard
 ```
 Smartothon/
 ├── backend/
-│   ├── models/        → Admin.js, CL.js, Registration.js
 │   ├── routes/        → auth.js, admin.js, cl.js
 │   ├── middleware/    → auth.js (JWT verify)
-│   ├── .env
+│   ├── .env.example
+│   ├── firestoreStore.js
 │   └── server.js
 └── frontend/
     └── src/

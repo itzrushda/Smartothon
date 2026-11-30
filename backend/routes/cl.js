@@ -2,23 +2,33 @@ const express = require('express');
 const router = express.Router();
 
 const { verifyCL } = require('../middleware/auth');
-const CL           = require('../models/CL');
-const Registration = require('../models/Registration');
+const {
+  db,
+  publicAccount,
+  serializeDocument,
+} = require('../firestoreStore');
 
-// All routes in this file require CL JWT
+const allowedEvents = [
+  'Tech Battle',
+  'Blind Coding',
+  'Founder Arena',
+  'Palette of Pixels',
+  'Trail Hunt',
+];
+
 router.use(verifyCL);
 
-// ─── GET /api/cl/profile ──────────────────────────────────────────────────────
-// Return the logged-in CL's profile (name, collegeName, username)
 router.get('/profile', async (req, res) => {
   try {
-    const cl = await CL.findById(req.user.id).select('-password');
-    if (!cl) {
+    const cl = await db.collection('cls').doc(req.user.id).get();
+    if (!cl.exists) {
       return res.status(404).json({ message: 'CL not found' });
     }
+
+    const profile = publicAccount(cl);
     return res.status(200).json({
-      ...cl.toObject(),
-      collegeName: cl.collegeName || cl.className,
+      ...profile,
+      collegeName: profile.collegeName || profile.className,
     });
   } catch (err) {
     console.error('CL profile error:', err);
@@ -26,10 +36,6 @@ router.get('/profile', async (req, res) => {
   }
 });
 
-// ─── POST /api/cl/registrations ───────────────────────────────────────────────
-// Submit a new registration for a student
-// Body: { studentName, rollNo, events }
-// collegeName is taken from the CL's own record
 router.post('/registrations', async (req, res) => {
   try {
     const { studentName, rollNo } = req.body || {};
@@ -46,14 +52,6 @@ router.post('/registrations', async (req, res) => {
     ) {
       return res.status(400).json({ message: 'studentName, rollNo, and at least one event are required' });
     }
-
-    const allowedEvents = [
-      'Tech Battle',
-      'Blind Coding',
-      'Founder Arena',
-      'Palette of Pixels',
-      'Trail Hunt',
-    ];
     if (
       events.some(event => !allowedEvents.includes(event)) ||
       new Set(events).size !== events.length
@@ -63,28 +61,50 @@ router.post('/registrations', async (req, res) => {
       });
     }
 
-    // Fetch the CL to get collegeName
-    const cl = await CL.findById(req.user.id);
-    if (!cl) {
+    const clRef = db.collection('cls').doc(req.user.id);
+    const clSnapshot = await clRef.get();
+    if (!clSnapshot.exists) {
       return res.status(404).json({ message: 'CL account not found' });
     }
 
+    const cl = clSnapshot.data();
     const collegeName = cl.collegeName || cl.className;
     if (!collegeName) {
       return res.status(400).json({ message: 'CL account is missing a college name' });
     }
 
-    const registrations = await Registration.insertMany(
-      events.map(event => ({
+    const now = new Date();
+    const batch = db.batch();
+    const registrationRefs = events.map(() => db.collection('registrations').doc());
+    registrationRefs.forEach((registrationRef, index) => {
+      batch.create(registrationRef, {
         studentName: studentName.trim(),
         rollNo: rollNo.trim(),
         collegeName,
-        event,
-        clId: cl._id,
+        event: events[index],
+        clId: clRef.id,
         status: 'pending',
-        submittedAt: new Date(),
-      }))
-    );
+        rejectionReason: '',
+        submittedAt: now,
+        createdAt: now,
+        updatedAt: now,
+      });
+    });
+    await batch.commit();
+
+    const registrations = registrationRefs.map((registrationRef, index) => ({
+      _id: registrationRef.id,
+      studentName: studentName.trim(),
+      rollNo: rollNo.trim(),
+      collegeName,
+      event: events[index],
+      clId: clRef.id,
+      status: 'pending',
+      rejectionReason: '',
+      submittedAt: now.toISOString(),
+      createdAt: now.toISOString(),
+      updatedAt: now.toISOString(),
+    }));
 
     return res.status(201).json({
       message: 'Registration submitted successfully',
@@ -96,14 +116,14 @@ router.post('/registrations', async (req, res) => {
   }
 });
 
-// ─── GET /api/cl/registrations ───────────────────────────────────────────────
-// Get all registrations submitted by the logged-in CL
 router.get('/registrations', async (req, res) => {
   try {
-    const registrations = await Registration.find({ clId: req.user.id }).sort({
-      submittedAt: -1,
-    });
-    return res.status(200).json(registrations);
+    const registrations = await db
+      .collection('registrations')
+      .where('clId', '==', req.user.id)
+      .orderBy('submittedAt', 'desc')
+      .get();
+    return res.status(200).json(registrations.docs.map(serializeDocument));
   } catch (err) {
     console.error('Get CL registrations error:', err);
     return res.status(500).json({ message: 'Server error' });

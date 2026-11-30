@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: smartothon-api
+    runtime: node
+    rootDir: backend
+    buildCommand: npm ci
+    startCommand: npm start
+    envVars:
+      - key: FIREBASE_PROJECT_ID
+        value: smart-o-thon-1d0dd
+      - key: JWT_SECRET
+        generateValue: true
+      - key: FIREBASE_SERVICE_ACCOUNT
+        sync: false

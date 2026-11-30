@@ -3,21 +3,36 @@ const router = express.Router();
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 
-const Admin = require('../models/Admin');
-const CL    = require('../models/CL');
+const {
+  accountCollections,
+  db,
+  publicAccount,
+  usernameIndexRef,
+} = require('../firestoreStore');
 
-// A fixed ID makes first-admin creation single-winner even when two requests race.
 const FIRST_ADMIN_ID = '000000000000000000000001';
+
+function usernameTakenError() {
+  const error = new Error('Username already exists');
+  error.code = 'USERNAME_TAKEN';
+  return error;
+}
+
+async function findAccount(role, username) {
+  const accounts = await db
+    .collection(accountCollections[role])
+    .where('username', '==', username)
+    .limit(1)
+    .get();
+  return accounts.empty ? null : accounts.docs[0];
+}
 
 router.get('/admin-signup-status', async (req, res) => {
   try {
-    const admins = await Admin.find().limit(2);
-    if (admins.length === 0) {
-      return res.status(200).json({ canSignup: true, mode: 'create' });
-    }
+    const admins = await db.collection('admins').limit(1).get();
     return res.status(200).json({
-      canSignup: false,
-      mode: null,
+      canSignup: admins.empty,
+      mode: admins.empty ? 'create' : null,
     });
   } catch (err) {
     console.error('Admin signup status error:', err);
@@ -27,41 +42,54 @@ router.get('/admin-signup-status', async (req, res) => {
 
 router.post('/admin-signup', async (req, res) => {
   try {
-    const { username, password, currentUsername, currentPassword } = req.body || {};
-    if (
-      typeof username !== 'string' || !username.trim() ||
-      typeof password !== 'string' || !password
-    ) {
+    const { username, password } = req.body || {};
+    if (typeof username !== 'string' || !username.trim() || typeof password !== 'string' || !password) {
       return res.status(400).json({ message: 'Username and password are required' });
     }
     if (password.length < 8) {
       return res.status(400).json({ message: 'Password must be at least 8 characters' });
     }
 
-    const admins = await Admin.find().limit(2);
-    let admin;
-    if (admins.length === 0) {
-      admin = await Admin.create({
-        _id: FIRST_ADMIN_ID,
-        username: username.trim(),
-        password: await bcrypt.hash(password, 10),
+    const normalizedUsername = username.trim();
+    const adminRef = db.collection('admins').doc(FIRST_ADMIN_ID);
+    const indexRef = usernameIndexRef('admin', normalizedUsername);
+    const passwordHash = await bcrypt.hash(password, 10);
+    const now = new Date();
+
+    await db.runTransaction(async (transaction) => {
+      const existingAdmins = await transaction.get(db.collection('admins').limit(1));
+      const [adminSnapshot, indexSnapshot] = await Promise.all([
+        transaction.get(adminRef),
+        transaction.get(indexRef),
+      ]);
+      if (!existingAdmins.empty || adminSnapshot.exists || indexSnapshot.exists) {
+        throw usernameTakenError();
+      }
+
+      transaction.create(adminRef, {
+        username: normalizedUsername,
+        password: passwordHash,
+        createdAt: now,
+        updatedAt: now,
       });
-    } else {
-      return res.status(409).json({ message: 'Admin setup is closed. Change credentials from Admin Settings.' });
-    }
+      transaction.create(indexRef, {
+        accountId: adminRef.id,
+        createdAt: now,
+      });
+    });
 
     const token = jwt.sign(
-      { id: admin._id, role: 'admin' },
+      { id: adminRef.id, role: 'admin' },
       process.env.JWT_SECRET,
       { expiresIn: '8h' }
     );
 
     return res.status(201).json({
       token,
-      user: { role: 'admin', id: admin._id, username: admin.username, name: 'Admin' },
+      user: { role: 'admin', id: adminRef.id, username: normalizedUsername, name: 'Admin' },
     });
   } catch (err) {
-    if (err.code === 11000) {
+    if (err.code === 'USERNAME_TAKEN') {
       return res.status(409).json({ message: 'An Admin account already exists or this username is taken.' });
     }
     console.error('Admin signup error:', err);
@@ -69,8 +97,6 @@ router.post('/admin-signup', async (req, res) => {
   }
 });
 
-// ─── POST /api/auth/cl-signup ─────────────────────────────────────────────────
-// Body: { username, password, name, collegeName }
 router.post('/cl-signup', async (req, res) => {
   try {
     const { username, password, name, collegeName } = req.body || {};
@@ -87,20 +113,38 @@ router.post('/cl-signup', async (req, res) => {
       return res.status(400).json({ message: 'Password must be at least 8 characters' });
     }
 
-    const existing = await CL.findOne({ username: normalizedUsername });
-    if (existing) {
+    const legacyAccount = await findAccount('cl', normalizedUsername);
+    if (legacyAccount) {
       return res.status(409).json({ message: 'Username already exists' });
     }
 
-    const hashed = await bcrypt.hash(password, 10);
-    const cl = await CL.create({
-      username: normalizedUsername,
-      password: hashed,
-      name: normalizedName,
-      collegeName: normalizedCollegeName,
+    const clRef = db.collection('cls').doc();
+    const indexRef = usernameIndexRef('cl', normalizedUsername);
+    const passwordHash = await bcrypt.hash(password, 10);
+    const now = new Date();
+
+    await db.runTransaction(async (transaction) => {
+      const indexSnapshot = await transaction.get(indexRef);
+      if (indexSnapshot.exists) {
+        throw usernameTakenError();
+      }
+
+      transaction.create(clRef, {
+        username: normalizedUsername,
+        password: passwordHash,
+        name: normalizedName,
+        collegeName: normalizedCollegeName,
+        createdAt: now,
+        updatedAt: now,
+      });
+      transaction.create(indexRef, {
+        accountId: clRef.id,
+        createdAt: now,
+      });
     });
+
     const token = jwt.sign(
-      { id: cl._id, role: 'cl' },
+      { id: clRef.id, role: 'cl' },
       process.env.JWT_SECRET,
       { expiresIn: '8h' }
     );
@@ -109,14 +153,14 @@ router.post('/cl-signup', async (req, res) => {
       token,
       user: {
         role: 'cl',
-        id: cl._id,
-        name: cl.name,
-        collegeName: cl.collegeName || cl.className,
-        username: cl.username,
+        id: clRef.id,
+        name: normalizedName,
+        collegeName: normalizedCollegeName,
+        username: normalizedUsername,
       },
     });
   } catch (err) {
-    if (err.code === 11000) {
+    if (err.code === 'USERNAME_TAKEN') {
       return res.status(409).json({ message: 'Username already exists' });
     }
     console.error('CL signup error:', err);
@@ -124,36 +168,27 @@ router.post('/cl-signup', async (req, res) => {
   }
 });
 
-// ─── POST /api/auth/admin-login ───────────────────────────────────────────────
-// Body: { username, password }
-// Returns: { token, role: 'admin', username }
 router.post('/admin-login', async (req, res) => {
   try {
     const { username, password } = req.body || {};
-
     if (typeof username !== 'string' || !username.trim() || typeof password !== 'string' || !password) {
       return res.status(400).json({ message: 'Username and password are required' });
     }
 
-    const admin = await Admin.findOne({ username: username.trim() });
-    if (!admin) {
-      return res.status(401).json({ message: 'Invalid credentials' });
-    }
-
-    const isMatch = await bcrypt.compare(password, admin.password);
-    if (!isMatch) {
+    const admin = await findAccount('admin', username.trim());
+    if (!admin || !(await bcrypt.compare(password, admin.data().password))) {
       return res.status(401).json({ message: 'Invalid credentials' });
     }
 
     const token = jwt.sign(
-      { id: admin._id, role: 'admin' },
+      { id: admin.id, role: 'admin' },
       process.env.JWT_SECRET,
       { expiresIn: '8h' }
     );
 
     return res.status(200).json({
       token,
-      user: { role: 'admin', username: admin.username, name: 'Admin' },
+      user: { role: 'admin', username: admin.data().username, name: 'Admin' },
     });
   } catch (err) {
     console.error('Admin login error:', err);
@@ -161,29 +196,20 @@ router.post('/admin-login', async (req, res) => {
   }
 });
 
-// ─── POST /api/auth/cl-login ──────────────────────────────────────────────────
-// Body: { username, password }
-// Returns: { token, role: 'cl', name, collegeName, id }
 router.post('/cl-login', async (req, res) => {
   try {
-    const { username, password } = req.body;
-
-    if (!username || !password) {
+    const { username, password } = req.body || {};
+    if (typeof username !== 'string' || !username.trim() || typeof password !== 'string' || !password) {
       return res.status(400).json({ message: 'Username and password are required' });
     }
 
-    const cl = await CL.findOne({ username });
-    if (!cl) {
-      return res.status(401).json({ message: 'Invalid credentials' });
-    }
-
-    const isMatch = await bcrypt.compare(password, cl.password);
-    if (!isMatch) {
+    const cl = await findAccount('cl', username.trim());
+    if (!cl || !(await bcrypt.compare(password, cl.data().password))) {
       return res.status(401).json({ message: 'Invalid credentials' });
     }
 
     const token = jwt.sign(
-      { id: cl._id, role: 'cl' },
+      { id: cl.id, role: 'cl' },
       process.env.JWT_SECRET,
       { expiresIn: '8h' }
     );
@@ -192,10 +218,10 @@ router.post('/cl-login', async (req, res) => {
       token,
       user: {
         role: 'cl',
-        id: cl._id,
-        name: cl.name,
-        collegeName: cl.collegeName || cl.className,
-        username: cl.username,
+        id: cl.id,
+        name: cl.data().name,
+        collegeName: cl.data().collegeName || cl.data().className,
+        username: cl.data().username,
       },
     });
   } catch (err) {
