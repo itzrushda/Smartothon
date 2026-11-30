@@ -20,7 +20,7 @@ function App() {
       <BrowserRouter>
         <Routes>
           {/* Public */}
-          <Route path="/" element={<CLLogin />} />
+          <Route path="/" element={<Landing />} />
           <Route path="/home" element={<Landing />} />
           <Route path="/admin/login" element={<AdminLogin />} />
           <Route path="/cl/login" element={<CLLogin />} />
