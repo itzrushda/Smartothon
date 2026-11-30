@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { Navigate, useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import API from '../api/axios';
 
@@ -7,8 +7,23 @@ const AuthForm = ({ title, subtitle, role, loginEndpoint, redirectTo, linkTo, li
   const [form, setForm] = useState({ username: '', password: '' });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const { login } = useAuth();
+  const { login, isAdmin, loading: authLoading } = useAuth();
   const navigate = useNavigate();
+
+  if (role === 'admin' && authLoading) {
+    return (
+      <div style={{
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+        minHeight: '100vh', background: '#0a0e1a'
+      }}>
+        <div className="spinner" aria-label="Checking admin session" />
+      </div>
+    );
+  }
+
+  if (role === 'admin' && isAdmin) {
+    return <Navigate to={redirectTo} replace />;
+  }
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -89,6 +104,11 @@ const AdminLogin = () => (
     redirectTo="/admin/dashboard"
     linkTo="/cl/login"
     linkLabel="Are you a CL? Login here →"
+    footerContent={
+      <Link to="/admin/signup" style={{ fontSize: '0.83rem', color: '#00d4ff', textDecoration: 'none' }}>
+        New Admin? Set up credentials →
+      </Link>
+    }
   />
 );
 
