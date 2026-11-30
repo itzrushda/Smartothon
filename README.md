@@ -47,6 +47,12 @@ npm start
 ```
 Runs on: http://localhost:3000
 
+### GitHub Pages
+The frontend is built and deployed automatically to GitHub Pages when changes are pushed to `main`.
+In the repository settings, set **Pages → Build and deployment → Source** to **GitHub Actions**.
+GitHub Pages hosts only the frontend; login and other API requests also need a publicly hosted backend
+and a `REACT_APP_API_BASE_URL` configured for the frontend build.
+
 ---
 
 ## 🔐 Admin Setup

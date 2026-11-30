@@ -17,7 +17,7 @@ import CLRegister from './pages/CLRegister';
 function App() {
   return (
     <AuthProvider>
-      <BrowserRouter>
+      <BrowserRouter basename={process.env.REACT_APP_ROUTER_BASENAME}>
         <Routes>
           {/* Public */}
           <Route path="/" element={<Landing />} />
