@@ -9,6 +9,9 @@ const connectDB = () => {
       process.env.FIREBASE_SERVICE_ACCOUNT
     );
 
+    // Fix private key formatting for Render
+    serviceAccount.private_key = serviceAccount.private_key.replace(/\\n/g, '\n');
+
     initializeApp({
       credential: cert(serviceAccount),
       projectId: process.env.FIREBASE_PROJECT_ID
