@@ -15,6 +15,9 @@ app.use(express.json());
 app.use('/api/auth', authRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/cl', clRoutes);
+app.get('/', (req, res) => {
+  res.send('Smart-o-thon Backend Running Successfully 🚀');
+});
 
 const startServer = async () => {
   if (!process.env.JWT_SECRET) {
