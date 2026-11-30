@@ -39,13 +39,14 @@ npm install
 npm start
 ```
 
-Add `FIREBASE_PROJECT_ID=smart-o-thon-1d0dd` and
+Add `FIREBASE_PROJECT_ID=smart-o-thon-sndt` and
 `GOOGLE_APPLICATION_CREDENTIALS=./firebase-service-account.json` to
 `backend/.env`. Keep any existing `JWT_SECRET`; if creating `.env` from
 `.env.example`, replace its placeholder with a long random value.
-Save the local service-account key as `backend/firebase-service-account.json`;
-it is ignored by Git and must never be committed. Firestore rules and indexes
-can be deployed with:
+Use a service-account key created in the `smart-o-thon-sndt` Firebase project.
+The key is private, ignored by Git, and must never be committed or shared.
+Save it locally as `backend/firebase-service-account.json`. Firestore rules and
+indexes can be deployed with:
 
 ```
 npx -y firebase-tools@latest deploy --only firestore:rules,firestore:indexes

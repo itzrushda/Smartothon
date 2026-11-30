@@ -7,7 +7,7 @@ services:
     startCommand: npm start
     envVars:
       - key: FIREBASE_PROJECT_ID
-        value: smart-o-thon-1d0dd
+        value: smart-o-thon-sndt
       - key: JWT_SECRET
         generateValue: true
       - key: FIREBASE_SERVICE_ACCOUNT
