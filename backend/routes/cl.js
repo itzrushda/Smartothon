@@ -118,12 +118,16 @@ router.post('/registrations', async (req, res) => {
 
 router.get('/registrations', async (req, res) => {
   try {
-    const registrations = await db
+    const snapshot = await db
       .collection('registrations')
       .where('clId', '==', req.user.id)
-      .orderBy('submittedAt', 'desc')
       .get();
-    return res.status(200).json(registrations.docs.map(serializeDocument));
+    const registrations = snapshot.docs.map(serializeDocument);
+    registrations.sort((first, second) =>
+      new Date(second.submittedAt || second.createdAt || 0) -
+      new Date(first.submittedAt || first.createdAt || 0)
+    );
+    return res.status(200).json(registrations);
   } catch (err) {
     console.error('Get CL registrations error:', err);
     return res.status(500).json({ message: 'Server error' });

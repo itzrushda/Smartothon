@@ -17,9 +17,11 @@ const CLDashboard = () => {
   const [stats, setStats] = useState({ total: 0, pending: 0, approved: 0, rejected: 0 });
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
+  const [error, setError] = useState('');
 
   const fetchData = useCallback(async () => {
     setLoading(true);
+    setError('');
     try {
       const { data } = await API.get('/cl/registrations');
       const regs = data.registrations || data || [];
@@ -30,15 +32,10 @@ const CLDashboard = () => {
         approved: regs.filter(r => r.status === 'approved').length,
         rejected: regs.filter(r => r.status === 'rejected').length,
       });
-    } catch {
-      // Demo data
-      const demo = [
-        { _id: '1', studentName: 'Ahmed Khan', rollNo: 'CS-101', event: 'Tech Battle', status: 'pending', createdAt: new Date(Date.now() - 86400000).toISOString() },
-        { _id: '2', studentName: 'Sara Malik', rollNo: 'CS-104', event: 'Blind Coding', status: 'approved', createdAt: new Date(Date.now() - 172800000).toISOString() },
-        { _id: '3', studentName: 'Usman Raza', rollNo: 'CS-205', event: 'Founder Arena', status: 'rejected', rejectReason: 'Already registered', createdAt: new Date(Date.now() - 259200000).toISOString() },
-      ];
-      setRegistrations(demo);
-      setStats({ total: 3, pending: 1, approved: 1, rejected: 1 });
+    } catch (err) {
+      setRegistrations([]);
+      setStats({ total: 0, pending: 0, approved: 0, rejected: 0 });
+      setError(err.response?.data?.message || 'Could not load your registrations.');
     } finally { setLoading(false); }
   }, []);
 
@@ -108,6 +105,12 @@ const CLDashboard = () => {
             <h3 style={{ fontSize: '1rem', color: '#fff', fontFamily: 'Orbitron, sans-serif', letterSpacing: '0.05em' }}>My Registrations</h3>
             <input type="text" className="form-control" placeholder="🔍  Search..." value={search} onChange={e => setSearch(e.target.value)} style={{ maxWidth: 240 }} />
           </div>
+          {error && (
+            <div className="alert alert-error" style={{ margin: 20 }}>
+              ⚠️ {error}{' '}
+              <button type="button" onClick={fetchData} disabled={loading}>Retry</button>
+            </div>
+          )}
           {loading ? (
             <div style={{ padding: '40px', textAlign: 'center' }}><div className="spinner" /></div>
           ) : (

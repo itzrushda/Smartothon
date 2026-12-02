@@ -141,8 +141,12 @@ router.get('/registrations', async (req, res) => {
     if (req.query.status) {
       query = query.where('status', '==', req.query.status);
     }
-    const snapshot = await query.orderBy('submittedAt', 'desc').get();
+    const snapshot = await query.get();
     const registrations = snapshot.docs.map(serializeDocument);
+    registrations.sort((first, second) =>
+      new Date(second.submittedAt || second.createdAt || 0) -
+      new Date(first.submittedAt || first.createdAt || 0)
+    );
     const clIds = [...new Set(registrations.map(registration => registration.clId).filter(Boolean))];
     const clEntries = await Promise.all(clIds.map(async (id) => {
       const clSnapshot = await db.collection('cls').doc(id).get();
