@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import Sidebar from '../components/Sidebar';
 import Modal from '../components/Modal';
 import API from '../api/axios';
@@ -20,9 +21,13 @@ const StatusBadge = ({ status }) => (
 );
 
 const AdminRegistrations = () => {
+  const [searchParams] = useSearchParams();
   const [registrations, setRegistrations] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState('all');
+  const [activeTab, setActiveTab] = useState(() => {
+    const status = searchParams.get('status');
+    return TABS.includes(status) ? status : 'all';
+  });
   const [rejectModal, setRejectModal] = useState(null);
   const [rejectReason, setRejectReason] = useState('');
   const [actionLoading, setActionLoading] = useState('');
@@ -36,10 +41,7 @@ const AdminRegistrations = () => {
     setError('');
 
     try {
-      const params = activeTab !== 'all' ? `?status=${activeTab}` : '';
-
-      // UPDATED API CALL
-      const { data } = await API.get(`/admin/registrations${params}`);
+      const { data } = await API.get('/admin/registrations');
 
       setRegistrations(data.registrations || data || []);
 
@@ -52,7 +54,7 @@ const AdminRegistrations = () => {
     } finally {
       setLoading(false);
     }
-  }, [activeTab]);
+  }, []);
 
   useEffect(() => {
     fetchRegs();
@@ -133,7 +135,10 @@ const AdminRegistrations = () => {
     const matchEvent =
       !eventFilter || r.event === eventFilter;
 
-    return matchSearch && matchEvent;
+    const matchStatus =
+      activeTab === 'all' || r.status === activeTab;
+
+    return matchSearch && matchEvent && matchStatus;
   });
 
   const tabCounts = {
@@ -180,6 +185,8 @@ const AdminRegistrations = () => {
         {error && (
           <div className="alert alert-error">
             ⚠️ {error}
+            {' '}
+            <button type="button" onClick={fetchRegs} disabled={loading}>Retry</button>
           </div>
         )}
 

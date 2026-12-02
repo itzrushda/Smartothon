@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import Sidebar from '../components/Sidebar';
 import StatsCard from '../components/StatsCard';
@@ -10,31 +10,28 @@ const AdminDashboard = () => {
   const [stats, setStats] = useState({ total: 0, pending: 0, approved: 0, rejected: 0 });
   const [recentPending, setRecentPending] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
-  useEffect(() => {
-    const fetchData = async () => {
-      try {
-        const [statsRes, pendingRes] = await Promise.all([
-          API.get('/admin/stats'),
-          API.get('/admin/registrations?status=pending&limit=5'),
-        ]);
-        setStats(statsRes.data);
-        setRecentPending(pendingRes.data.registrations || pendingRes.data || []);
-      } catch (err) {
-        console.error(err);
-        // Demo data for UI preview
-        setStats({ total: 142, pending: 23, approved: 108, rejected: 11 });
-        setRecentPending([
-          { _id: '1', studentName: 'Ahmed Khan', rollNo: 'CS-101', collegeName: 'Northstar College', event: 'Tech Battle', clName: 'Ali Hassan', createdAt: new Date().toISOString() },
-          { _id: '2', studentName: 'Sara Malik', rollNo: 'CS-104', collegeName: 'City College', event: 'Blind Coding', clName: 'Fatima Zahra', createdAt: new Date().toISOString() },
-          { _id: '3', studentName: 'Usman Raza', rollNo: 'SE-201', collegeName: 'Lakeside Institute', event: 'Founder Arena', clName: 'Hassan Ali', createdAt: new Date().toISOString() },
-        ]);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchData();
+  const fetchData = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const [statsRes, pendingRes] = await Promise.all([
+        API.get('/admin/stats'),
+        API.get('/admin/registrations?status=pending&limit=5'),
+      ]);
+      setStats(statsRes.data);
+      setRecentPending(pendingRes.data.registrations || pendingRes.data || []);
+    } catch (err) {
+      setStats({ total: 0, pending: 0, approved: 0, rejected: 0 });
+      setRecentPending([]);
+      setError(err.response?.data?.message || 'Could not load admin dashboard data.');
+    } finally {
+      setLoading(false);
+    }
   }, []);
+
+  useEffect(() => { fetchData(); }, [fetchData]);
 
   const formatDate = (d) => new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 
@@ -48,6 +45,13 @@ const AdminDashboard = () => {
           <h1 style={{ fontSize: '1.8rem', fontFamily: 'Orbitron, sans-serif', color: '#fff', marginBottom: 4 }}>Dashboard</h1>
           <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>Welcome back, <span style={{ color: 'var(--neon-blue)' }}>{user?.name}</span>. Here's the overview.</p>
         </div>
+
+        {error && (
+          <div className="alert alert-error" style={{ marginBottom: 20 }}>
+            ⚠️ {error}{' '}
+            <button type="button" onClick={fetchData} disabled={loading}>Retry</button>
+          </div>
+        )}
 
         {/* Stats */}
         {loading ? (
