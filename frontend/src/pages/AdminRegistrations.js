@@ -39,7 +39,7 @@ const AdminRegistrations = () => {
       const params = activeTab !== 'all' ? `?status=${activeTab}` : '';
 
       // UPDATED API CALL
-      const { data } = await API.get(`/registrations${params}`);
+      const { data } = await API.get(`/admin/registrations${params}`);
 
       setRegistrations(data.registrations || data || []);
 
@@ -64,7 +64,7 @@ const AdminRegistrations = () => {
 
     try {
       // UPDATED API CALL
-      await API.put(`/registrations/${id}/approve`);
+      await API.put(`/admin/registrations/${id}/approve`);
 
       setSuccessMsg('Registration approved!');
       fetchRegs();
@@ -88,7 +88,7 @@ const AdminRegistrations = () => {
 
     try {
       // UPDATED API CALL
-      await API.put(`/registrations/${rejectModal._id}/reject`, {
+      await API.put(`/admin/registrations/${rejectModal._id}/reject`, {
         reason: rejectReason
       });
 
@@ -339,8 +339,6 @@ const AdminRegistrations = () => {
           </button>
 
         </Modal>
-
-
       </main>
     </div>
   );
