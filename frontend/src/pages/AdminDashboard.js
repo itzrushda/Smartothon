@@ -8,7 +8,7 @@ import { useAuth } from '../context/AuthContext';
 const AdminDashboard = () => {
   const { user } = useAuth();
   const [stats, setStats] = useState({ total: 0, pending: 0, approved: 0, rejected: 0 });
-  const [recentPending, setRecentPending] = useState([]);
+  const [registrations, setRegistrations] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -16,15 +16,15 @@ const AdminDashboard = () => {
     setLoading(true);
     setError('');
     try {
-      const [statsRes, pendingRes] = await Promise.all([
+      const [statsRes, registrationsRes] = await Promise.all([
         API.get('/admin/stats'),
-        API.get('/admin/registrations?status=pending&limit=5'),
+        API.get('/admin/registrations'),
       ]);
       setStats(statsRes.data);
-      setRecentPending(pendingRes.data.registrations || pendingRes.data || []);
+      setRegistrations(registrationsRes.data.registrations || registrationsRes.data || []);
     } catch (err) {
       setStats({ total: 0, pending: 0, approved: 0, rejected: 0 });
-      setRecentPending([]);
+      setRegistrations([]);
       setError(err.response?.data?.message || 'Could not load admin dashboard data.');
     } finally {
       setLoading(false);
@@ -33,7 +33,9 @@ const AdminDashboard = () => {
 
   useEffect(() => { fetchData(); }, [fetchData]);
 
-  const formatDate = (d) => new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  const formatDate = (d) => d
+    ? new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+    : '—';
 
   return (
     <div className="dashboard-layout">
@@ -86,31 +88,32 @@ const AdminDashboard = () => {
           ))}
         </div>
 
-        {/* Recent Pending */}
+        {/* All student registrations */}
         <div style={{ background: 'var(--bg-card)', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-md)', overflow: 'hidden', animation: 'fadeInUp 0.5s ease 0.2s both' }}>
           <div style={{ padding: '20px 24px', borderBottom: '1px solid var(--border-color)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <h3 style={{ fontSize: '1rem', color: '#fff', fontFamily: 'Orbitron, sans-serif', letterSpacing: '0.05em' }}>Recent Pending</h3>
-            <Link to="/admin/registrations?status=pending" style={{ fontSize: '0.82rem', color: 'var(--neon-blue)', textDecoration: 'none' }}>View All →</Link>
+            <h3 style={{ fontSize: '1rem', color: '#fff', fontFamily: 'Orbitron, sans-serif', letterSpacing: '0.05em' }}>All Student Registrations</h3>
+            <Link to="/admin/registrations" style={{ fontSize: '0.82rem', color: 'var(--neon-blue)', textDecoration: 'none' }}>Manage Registrations →</Link>
           </div>
-          {recentPending.length === 0 ? (
-            <div style={{ padding: '32px', textAlign: 'center', color: 'var(--text-muted)' }}>🎉 No pending registrations!</div>
+          {registrations.length === 0 ? (
+            <div style={{ padding: '32px', textAlign: 'center', color: 'var(--text-muted)' }}>No student registrations found.</div>
           ) : (
             <div className="table-wrapper" style={{ border: 'none' }}>
               <table>
                 <thead>
                   <tr>
-                    <th>Student</th><th>Roll No</th><th>College</th><th>Event</th><th>CL</th><th>Date</th>
+                    <th>Student</th><th>Roll No</th><th>College</th><th>Event</th><th>Registered By (CL)</th><th>Status</th><th>Date</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {recentPending.map(r => (
+                  {registrations.map(r => (
                     <tr key={r._id}>
                       <td style={{ color: 'var(--text-primary)', fontWeight: 500 }}>{r.studentName}</td>
                       <td>{r.rollNo}</td>
                       <td>{r.collegeName || r.className}</td>
                       <td><span style={{ color: 'var(--neon-blue)', fontSize: '0.85rem' }}>{r.event}</span></td>
-                      <td>{r.clName || r.clId?.name}</td>
-                      <td>{formatDate(r.createdAt)}</td>
+                      <td>{r.clName || r.clId?.name || r.clId?.username || '—'}</td>
+                      <td><span className={`badge badge-${r.status}`}>{r.status}</span></td>
+                      <td>{formatDate(r.submittedAt || r.createdAt)}</td>
                     </tr>
                   ))}
                 </tbody>

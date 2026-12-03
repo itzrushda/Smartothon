@@ -5,3 +5,9 @@
 
 [build.environment]
   PUBLIC_URL = "/"
+  REACT_APP_API_BASE_URL = "https://smart-o-thon.onrender.com/api"
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

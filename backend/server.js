@@ -25,7 +25,7 @@ const startServer = async () => {
   }
 
   const db = connectDB();
-  await db.collection('admins').limit(2).get();
+  await db.collection('admins').limit(1).get();
 
   const port = process.env.PORT || 5000;
   app.listen(port, () => {
