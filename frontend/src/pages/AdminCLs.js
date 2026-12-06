@@ -12,21 +12,18 @@ const AdminCLs = () => {
   const [formError, setFormError] = useState('');
   const [formLoading, setFormLoading] = useState(false);
   const [successMsg, setSuccessMsg] = useState('');
+  const [error, setError] = useState('');
   const [search, setSearch] = useState('');
 
   const fetchCLs = useCallback(async () => {
     setLoading(true);
+    setError('');
     try {
       const { data } = await API.get('/admin/cls');
       setCls(data);
-    } catch {
-      // Demo data
-      setCls([
-        { _id: '1', name: 'Ali Hassan', username: 'ali_cl', collegeName: 'Northstar College', createdAt: new Date().toISOString() },
-        { _id: '2', name: 'Fatima Zahra', username: 'fatima_cl', collegeName: 'City College', createdAt: new Date().toISOString() },
-        { _id: '3', name: 'Hassan Ali', username: 'hassan_cl', collegeName: 'Lakeside Institute', createdAt: new Date().toISOString() },
-        { _id: '4', name: 'Ayesha Noor', username: 'ayesha_cl', collegeName: 'Northstar College', createdAt: new Date().toISOString() },
-      ]);
+    } catch (err) {
+      setCls([]);
+      setError(err.response?.data?.message || 'Could not load Class Leaders.');
     } finally { setLoading(false); }
   }, []);
 
@@ -86,6 +83,12 @@ const AdminCLs = () => {
         </div>
 
         {successMsg && <div className="alert alert-success" style={{ marginBottom: 20 }}>✅ {successMsg}</div>}
+        {error && (
+          <div className="alert alert-error" style={{ marginBottom: 20 }}>
+            ⚠️ {error}{' '}
+            <button type="button" onClick={fetchCLs} disabled={loading}>Retry</button>
+          </div>
+        )}
 
         {/* Search */}
         <div style={{ marginBottom: 20 }}>
@@ -164,7 +167,7 @@ const AdminCLs = () => {
             <p style={{ color: 'var(--text-secondary)', marginBottom: 8 }}>
               Are you sure you want to remove <strong style={{ color: '#fff' }}>{deleteTarget?.name}</strong>?
             </p>
-            <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)', marginBottom: 24 }}>This action cannot be undone. All their registrations will remain.</p>
+            <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)', marginBottom: 24 }}>This action cannot be undone. All their submitted registrations will also be removed.</p>
             <div style={{ display: 'flex', gap: 12 }}>
               <button className="btn btn-outline" onClick={() => setDeleteTarget(null)} style={{ flex: 1 }}>Cancel</button>
               <button className="btn btn-danger" onClick={handleDelete} style={{ flex: 1 }}>Delete</button>

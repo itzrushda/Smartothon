@@ -1,0 +1,134 @@
+import React from 'react';
+import Modal from './Modal';
+
+const StudentDetailsModal = ({
+  student,
+  onClose,
+  fallbackClName = '',
+  onApprove,
+  onReject,
+  onDelete,
+  actionLoading = false,
+}) => {
+  if (!student) return null;
+
+  const clName =
+    student.clName ||
+    student.clId?.name ||
+    student.clId?.username ||
+    fallbackClName ||
+    '—';
+  const clUsername = student.clUsername || student.clId?.username;
+  const reason = student.rejectionReason || student.rejectReason;
+  const submittedDate = student.submittedAt || student.createdAt;
+
+  const rows = [
+    { label: 'Student Name', value: student.studentName, highlight: '#fff' },
+    { label: 'Roll Number', value: student.rollNo },
+    { label: 'College', value: student.collegeName || student.className || '—' },
+    { label: 'Event', value: student.event, highlight: 'var(--neon-blue)' },
+    {
+      label: 'Registered By (CL)',
+      value: clUsername && clName !== clUsername ? `${clName} (@${clUsername})` : clName,
+      highlight: 'var(--gold)',
+    },
+    {
+      label: 'Submitted On',
+      value: submittedDate
+        ? new Date(submittedDate).toLocaleString('en-US', {
+            month: 'short',
+            day: 'numeric',
+            year: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit',
+          })
+        : '—',
+    },
+  ];
+
+  return (
+    <Modal isOpen={!!student} onClose={onClose} title="🎓 Student Details" size="md">
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
+          <span style={{ fontSize: '0.78rem', textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--text-muted)' }}>
+            Registration Status
+          </span>
+          <span className={`badge badge-${student.status}`}>
+            {student.status === 'pending' ? '⏳' : student.status === 'approved' ? '✅' : '❌'} {student.status}
+          </span>
+        </div>
+
+        <div style={{
+          background: 'rgba(255,255,255,0.02)',
+          border: '1px solid var(--border-color)',
+          borderRadius: 'var(--radius-sm)',
+          overflow: 'hidden',
+        }}>
+          {rows.map((row, idx) => (
+            <div
+              key={row.label}
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                gap: 16,
+                padding: '12px 16px',
+                borderBottom: idx < rows.length - 1 ? '1px solid rgba(30,41,59,0.6)' : 'none',
+              }}
+            >
+              <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>{row.label}</span>
+              <span style={{ fontSize: '0.88rem', fontWeight: 600, color: row.highlight || 'var(--text-primary)', textAlign: 'right' }}>
+                {row.value}
+              </span>
+            </div>
+          ))}
+        </div>
+
+        {student.status === 'rejected' && reason && (
+          <div className="alert alert-error" style={{ marginBottom: 0 }}>
+            <strong>Rejection Reason:</strong> {reason}
+          </div>
+        )}
+
+        {(onApprove || onReject || onDelete) && (
+          <div style={{ display: 'flex', gap: 12, marginTop: 8, flexWrap: 'wrap' }}>
+            {onApprove && student.status !== 'approved' && (
+              <button
+                type="button"
+                className="btn btn-success"
+                onClick={() => onApprove(student._id)}
+                disabled={actionLoading}
+                style={{ flex: 1, justifyContent: 'center' }}
+              >
+                {actionLoading ? '...' : '✅ Approve Student'}
+              </button>
+            )}
+            {onReject && student.status !== 'rejected' && (
+              <button
+                type="button"
+                className="btn btn-danger"
+                onClick={() => onReject(student)}
+                disabled={actionLoading}
+                style={{ flex: 1, justifyContent: 'center' }}
+              >
+                ❌ Reject Student
+              </button>
+            )}
+            {onDelete && (
+              <button
+                type="button"
+                className="btn btn-outline"
+                onClick={() => onDelete(student)}
+                disabled={actionLoading}
+                style={{ flex: 1, justifyContent: 'center', borderColor: 'var(--danger)', color: 'var(--danger)' }}
+              >
+                🗑️ Delete Student
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+    </Modal>
+  );
+};
+
+export default StudentDetailsModal;

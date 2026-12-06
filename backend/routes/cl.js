@@ -83,6 +83,8 @@ router.post('/registrations', async (req, res) => {
         collegeName,
         event: events[index],
         clId: clRef.id,
+        clName: cl.name || '',
+        clUsername: cl.username || '',
         status: 'pending',
         rejectionReason: '',
         submittedAt: now,
@@ -99,6 +101,8 @@ router.post('/registrations', async (req, res) => {
       collegeName,
       event: events[index],
       clId: clRef.id,
+      clName: cl.name || '',
+      clUsername: cl.username || '',
       status: 'pending',
       rejectionReason: '',
       submittedAt: now.toISOString(),
@@ -118,11 +122,19 @@ router.post('/registrations', async (req, res) => {
 
 router.get('/registrations', async (req, res) => {
   try {
-    const snapshot = await db
-      .collection('registrations')
-      .where('clId', '==', req.user.id)
-      .get();
-    const registrations = snapshot.docs.map(serializeDocument);
+    const [snapshot, clSnapshot] = await Promise.all([
+      db.collection('registrations').where('clId', '==', req.user.id).get(),
+      db.collection('cls').doc(req.user.id).get(),
+    ]);
+    const clData = clSnapshot.exists ? clSnapshot.data() : null;
+    const registrations = snapshot.docs.map((doc) => {
+      const reg = serializeDocument(doc);
+      return {
+        ...reg,
+        clName: reg.clName || clData?.name || '',
+        clUsername: reg.clUsername || clData?.username || '',
+      };
+    });
     registrations.sort((first, second) =>
       new Date(second.submittedAt || second.createdAt || 0) -
       new Date(first.submittedAt || first.createdAt || 0)

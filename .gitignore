@@ -2,3 +2,4 @@ node_modules/
 .env
 frontend/build/
 backend/firebase-service-account.json
+.netlify/

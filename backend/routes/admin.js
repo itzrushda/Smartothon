@@ -154,10 +154,15 @@ router.get('/registrations', async (req, res) => {
     }));
     const clsById = new Map(clEntries);
 
-    return res.status(200).json(registrations.map((registration) => ({
-      ...registration,
-      clId: clsById.get(registration.clId) || null,
-    })));
+    return res.status(200).json(registrations.map((registration) => {
+      const clAccount = clsById.get(registration.clId) || null;
+      return {
+        ...registration,
+        clName: registration.clName || clAccount?.name || '',
+        clUsername: registration.clUsername || clAccount?.username || '',
+        clId: clAccount,
+      };
+    }));
   } catch (err) {
     console.error('Get registrations error:', err);
     return res.status(500).json({ message: 'Server error' });
@@ -220,6 +225,22 @@ router.put('/registrations/:id/reject', async (req, res) => {
     });
   } catch (err) {
     console.error('Reject registration error:', err);
+    return res.status(500).json({ message: 'Server error' });
+  }
+});
+
+router.delete('/registrations/:id', async (req, res) => {
+  try {
+    const registrationRef = db.collection('registrations').doc(req.params.id);
+    const registration = await registrationRef.get();
+    if (!registration.exists) {
+      return res.status(404).json({ message: 'Registration not found' });
+    }
+
+    await registrationRef.delete();
+    return res.status(200).json({ message: 'Student registration deleted' });
+  } catch (err) {
+    console.error('Delete registration error:', err);
     return res.status(500).json({ message: 'Server error' });
   }
 });

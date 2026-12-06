@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import Sidebar from '../components/Sidebar';
 import StatsCard from '../components/StatsCard';
+import StudentDetailsModal from '../components/StudentDetailsModal';
 import API from '../api/axios';
 import { useAuth } from '../context/AuthContext';
 
@@ -18,6 +19,7 @@ const CLDashboard = () => {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [error, setError] = useState('');
+  const [selectedStudent, setSelectedStudent] = useState(null);
 
   const fetchData = useCallback(async () => {
     setLoading(true);
@@ -117,23 +119,45 @@ const CLDashboard = () => {
             <div className="table-wrapper" style={{ border: 'none' }}>
               <table>
                 <thead>
-                  <tr><th>#</th><th>Student Name</th><th>Roll No</th><th>Event</th><th>Status</th><th>Submitted</th><th>Remarks</th></tr>
+                  <tr><th>#</th><th>Student Name</th><th>Roll No</th><th>CL Name</th><th>Event</th><th>Status</th><th>Submitted</th><th>Remarks</th><th>Details</th></tr>
                 </thead>
                 <tbody>
                   {filtered.length === 0 ? (
-                    <tr><td colSpan={7} style={{ textAlign: 'center', padding: '40px', color: 'var(--text-muted)' }}>
+                    <tr><td colSpan={9} style={{ textAlign: 'center', padding: '40px', color: 'var(--text-muted)' }}>
                       No registrations yet. <Link to="/cl/register" style={{ color: '#ffd700' }}>Register one →</Link>
                     </td></tr>
                   ) : filtered.map((r, i) => (
                     <tr key={r._id}>
                       <td style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>{i + 1}</td>
-                      <td style={{ color: 'var(--text-primary)', fontWeight: 500 }}>{r.studentName}</td>
+                      <td style={{ color: 'var(--text-primary)', fontWeight: 500 }}>
+                        <button
+                          type="button"
+                          onClick={() => setSelectedStudent(r)}
+                          style={{ background: 'none', border: 'none', color: 'inherit', fontWeight: 600, padding: 0, textAlign: 'left', textDecoration: 'underline', textDecorationColor: 'rgba(0,212,255,0.4)', cursor: 'pointer' }}
+                        >
+                          {r.studentName}
+                        </button>
+                      </td>
                       <td><code style={{ background: 'rgba(255,255,255,0.05)', padding: '2px 7px', borderRadius: 4, fontSize: '0.82rem' }}>{r.rollNo}</code></td>
+                      <td style={{ color: 'var(--gold)', fontSize: '0.85rem', fontWeight: 500 }}>{r.clName || user?.name || user?.username || '—'}</td>
                       <td><span style={{ color: 'var(--neon-blue)', fontSize: '0.85rem' }}>{r.event}</span></td>
                       <td><StatusBadge status={r.status} /></td>
-                      <td style={{ color: 'var(--text-muted)', fontSize: '0.82rem' }}>{formatDate(r.createdAt)}</td>
+                      <td style={{ color: 'var(--text-muted)', fontSize: '0.82rem' }}>{formatDate(r.submittedAt || r.createdAt)}</td>
                       <td style={{ fontSize: '0.8rem', color: 'var(--text-muted)', maxWidth: 160 }}>
-                        {r.rejectReason ? <span title={r.rejectReason} style={{ color: '#ef4444', cursor: 'help' }}>💬 {r.rejectReason.substring(0, 30)}{r.rejectReason.length > 30 ? '...' : ''}</span> : '—'}
+                        {(r.rejectionReason || r.rejectReason) ? (
+                          <span title={r.rejectionReason || r.rejectReason} style={{ color: '#ef4444', cursor: 'help' }}>
+                            💬 {(r.rejectionReason || r.rejectReason).substring(0, 30)}{(r.rejectionReason || r.rejectReason).length > 30 ? '...' : ''}
+                          </span>
+                        ) : '—'}
+                      </td>
+                      <td>
+                        <button
+                          type="button"
+                          className="btn btn-outline btn-sm"
+                          onClick={() => setSelectedStudent(r)}
+                        >
+                          👁 View
+                        </button>
                       </td>
                     </tr>
                   ))}
@@ -142,6 +166,12 @@ const CLDashboard = () => {
             </div>
           )}
         </div>
+
+        <StudentDetailsModal
+          student={selectedStudent}
+          onClose={() => setSelectedStudent(null)}
+          fallbackClName={user?.name || user?.username || ''}
+        />
       </main>
     </div>
   );
