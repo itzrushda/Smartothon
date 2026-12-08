@@ -98,6 +98,43 @@ const StudentDetailsModal = ({
           ))}
         </div>
 
+        {Array.isArray(student.teamMembers) && student.teamMembers.length > 1 && (
+          <div style={{
+            background: 'rgba(255,215,0,0.04)',
+            border: '1px solid rgba(255,215,0,0.25)',
+            borderRadius: 'var(--radius-sm)',
+            padding: 14,
+          }}>
+            <div style={{ fontSize: '0.78rem', textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--gold)', marginBottom: 10, fontWeight: 700 }}>
+              👥 Team Members ({student.teamMembers.length})
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              {student.teamMembers.map((member, idx) => (
+                <div
+                  key={`${member.name}-${idx}`}
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    gap: 12,
+                    padding: '8px 12px',
+                    borderRadius: 6,
+                    background: 'rgba(255,255,255,0.03)',
+                    fontSize: '0.84rem',
+                  }}
+                >
+                  <span style={{ color: '#fff', fontWeight: 600 }}>
+                    {idx + 1}. {member.name}
+                  </span>
+                  <span style={{ color: 'var(--text-secondary)' }}>
+                    {member.studentClass} · {member.mobileNumber}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
         {student.paymentScreenshot && (
           <div style={{
             background: 'rgba(255,255,255,0.02)',

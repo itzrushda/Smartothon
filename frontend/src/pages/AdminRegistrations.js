@@ -155,6 +155,12 @@ const AdminRegistrations = () => {
   const filtered = registrations.filter(r => {
     const q = search.toLowerCase();
 
+    const teamMatch = Array.isArray(r.teamMembers) && r.teamMembers.some(m =>
+      (m.name || '').toLowerCase().includes(q) ||
+      (m.mobileNumber || '').toLowerCase().includes(q) ||
+      (m.studentClass || '').toLowerCase().includes(q)
+    );
+
     const matchSearch =
       !search ||
       (r.studentName || '').toLowerCase().includes(q) ||
@@ -162,7 +168,8 @@ const AdminRegistrations = () => {
       (r.studentClass || r.className || '').toLowerCase().includes(q) ||
       (r.rollNo || '').toLowerCase().includes(q) ||
       (r.collegeName || '').toLowerCase().includes(q) ||
-      getCLName(r).toLowerCase().includes(q);
+      getCLName(r).toLowerCase().includes(q) ||
+      teamMatch;
 
     const matchEvent =
       !eventFilter || r.event === eventFilter;
@@ -328,6 +335,11 @@ const AdminRegistrations = () => {
                         >
                           {r.studentName}
                         </button>
+                        {Array.isArray(r.teamMembers) && r.teamMembers.length > 1 && (
+                          <span style={{ marginLeft: 8, fontSize: '0.72rem', color: 'var(--gold)', background: 'rgba(255,215,0,0.12)', padding: '2px 7px', borderRadius: 10 }}>
+                            👥 {r.teamMembers.length}
+                          </span>
+                        )}
                       </td>
                       <td>
                         <code style={{ background: 'rgba(255,255,255,0.05)', padding: '2px 8px', borderRadius: 4, fontSize: '0.82rem' }}>

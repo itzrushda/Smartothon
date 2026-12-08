@@ -45,13 +45,22 @@ const CLDashboard = () => {
 
   const formatDate = (d) => new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 
-  const filtered = registrations.filter(r =>
-    !search ||
-    r.studentName?.toLowerCase().includes(search.toLowerCase()) ||
-    (r.mobileNumber || '').toLowerCase().includes(search.toLowerCase()) ||
-    (r.studentClass || r.className || '').toLowerCase().includes(search.toLowerCase()) ||
-    (r.rollNo || '').toLowerCase().includes(search.toLowerCase())
-  );
+  const filtered = registrations.filter(r => {
+    const q = search.toLowerCase();
+    const teamMatch = Array.isArray(r.teamMembers) && r.teamMembers.some(m =>
+      (m.name || '').toLowerCase().includes(q) ||
+      (m.mobileNumber || '').toLowerCase().includes(q) ||
+      (m.studentClass || '').toLowerCase().includes(q)
+    );
+    return (
+      !search ||
+      r.studentName?.toLowerCase().includes(q) ||
+      (r.mobileNumber || '').toLowerCase().includes(q) ||
+      (r.studentClass || r.className || '').toLowerCase().includes(q) ||
+      (r.rollNo || '').toLowerCase().includes(q) ||
+      teamMatch
+    );
+  });
 
   return (
     <div className="dashboard-layout">
@@ -141,6 +150,11 @@ const CLDashboard = () => {
                         >
                           {r.studentName}
                         </button>
+                        {Array.isArray(r.teamMembers) && r.teamMembers.length > 1 && (
+                          <span style={{ marginLeft: 8, fontSize: '0.72rem', color: 'var(--gold)', background: 'rgba(255,215,0,0.12)', padding: '2px 7px', borderRadius: 10 }}>
+                            👥 Team ({r.teamMembers.length})
+                          </span>
+                        )}
                       </td>
                       <td><code style={{ background: 'rgba(255,255,255,0.05)', padding: '2px 7px', borderRadius: 4, fontSize: '0.82rem' }}>{r.mobileNumber || r.rollNo || '—'}</code></td>
                       <td>{r.studentClass || r.className || '—'}</td>

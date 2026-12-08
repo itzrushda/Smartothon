@@ -19,6 +19,13 @@ const registrationSchema = new mongoose.Schema(
     eventFee:          { type: Number },
     paidAmount:        { type: Number },
     paymentScreenshot: { type: String, required: true },
+    teamMembers: [
+      {
+        name:         { type: String, trim: true },
+        mobileNumber: { type: String, trim: true },
+        studentClass: { type: String, trim: true },
+      },
+    ],
     event: {
       type: String,
       required: true,

@@ -40,34 +40,61 @@ router.get('/profile', async (req, res) => {
 
 router.post('/registrations', async (req, res) => {
   try {
-    const { studentName, mobileNumber, studentClass, paymentScreenshot } = req.body || {};
+    const { studentName, mobileNumber, studentClass, paymentScreenshot, teamMembers } = req.body || {};
     const selectedEvent = typeof req.body?.event === 'string'
       ? req.body.event.trim()
       : Array.isArray(req.body?.events) && req.body.events.length === 1
         ? String(req.body.events[0]).trim()
         : '';
 
-    if (
-      typeof studentName !== 'string' || !studentName.trim() ||
-      typeof mobileNumber !== 'string' || !mobileNumber.trim() ||
-      typeof studentClass !== 'string' || !studentClass.trim() ||
-      !selectedEvent
-    ) {
-      return res.status(400).json({
-        message: 'Student name, mobile number, class, and event are required',
-      });
-    }
-
-    if (!/^\d{10}$/.test(mobileNumber.trim())) {
-      return res.status(400).json({
-        message: 'Please enter a valid 10-digit mobile number',
-      });
-    }
-
-    if (!allowedEvents.includes(selectedEvent)) {
+    if (!selectedEvent || !allowedEvents.includes(selectedEvent)) {
       return res.status(400).json({
         message: `Event must be selected from: ${allowedEvents.join(', ')}`,
       });
+    }
+
+    let normalizedMembers = [];
+    let primaryName = typeof studentName === 'string' ? studentName.trim() : '';
+    let primaryMobile = typeof mobileNumber === 'string' ? mobileNumber.trim() : '';
+    let primaryClass = typeof studentClass === 'string' ? studentClass.trim() : '';
+
+    if (selectedEvent === 'Founder Arena') {
+      if (!Array.isArray(teamMembers) || teamMembers.length < 2 || teamMembers.length > 3) {
+        return res.status(400).json({
+          message: 'Founder Arena requires 2 to 3 team members (name, mobile number, and class for each).',
+        });
+      }
+      for (let i = 0; i < teamMembers.length; i += 1) {
+        const m = teamMembers[i] || {};
+        const mName = typeof m.name === 'string' ? m.name.trim() : '';
+        const mMobile = typeof m.mobileNumber === 'string' ? m.mobileNumber.trim() : '';
+        const mClass = typeof m.studentClass === 'string' ? m.studentClass.trim() : '';
+        if (!mName || !mMobile || !mClass) {
+          return res.status(400).json({
+            message: `Member ${i + 1}: name, mobile number, and class are required.`,
+          });
+        }
+        if (!/^\d{10}$/.test(mMobile)) {
+          return res.status(400).json({
+            message: `Member ${i + 1}: please enter a valid 10-digit mobile number.`,
+          });
+        }
+        normalizedMembers.push({ name: mName, mobileNumber: mMobile, studentClass: mClass });
+      }
+      primaryName = normalizedMembers[0].name;
+      primaryMobile = normalizedMembers[0].mobileNumber;
+      primaryClass = normalizedMembers[0].studentClass;
+    } else {
+      if (!primaryName || !primaryMobile || !primaryClass) {
+        return res.status(400).json({
+          message: 'Student name, mobile number, class, and event are required',
+        });
+      }
+      if (!/^\d{10}$/.test(primaryMobile)) {
+        return res.status(400).json({
+          message: 'Please enter a valid 10-digit mobile number',
+        });
+      }
     }
 
     const expectedFee = EVENT_FEES[selectedEvent];
@@ -102,9 +129,10 @@ router.post('/registrations', async (req, res) => {
     const registrationRef = db.collection('registrations').doc();
 
     const record = {
-      studentName: studentName.trim(),
-      mobileNumber: mobileNumber.trim(),
-      studentClass: studentClass.trim(),
+      studentName: primaryName,
+      mobileNumber: primaryMobile,
+      studentClass: primaryClass,
+      ...(normalizedMembers.length > 0 ? { teamMembers: normalizedMembers } : {}),
       collegeName,
       event: selectedEvent,
       eventFee: expectedFee,

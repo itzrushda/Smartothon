@@ -194,6 +194,11 @@ const AdminDashboard = () => {
                         >
                           {r.studentName}
                         </button>
+                        {Array.isArray(r.teamMembers) && r.teamMembers.length > 1 && (
+                          <span style={{ marginLeft: 8, fontSize: '0.72rem', color: 'var(--gold)', background: 'rgba(255,215,0,0.12)', padding: '2px 7px', borderRadius: 10 }}>
+                            👥 {r.teamMembers.length}
+                          </span>
+                        )}
                       </td>
                       <td>{r.mobileNumber || r.rollNo || '—'}</td>
                       <td>{r.studentClass || r.className || '—'}</td>

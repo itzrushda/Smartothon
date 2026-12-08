@@ -71,11 +71,22 @@ function getCLDisplay(reg) {
 
 function buildStudentSheet(regs, headers, includeEventColumn) {
   const rows = regs.map((reg, index) => {
+    const hasTeam = Array.isArray(reg.teamMembers) && reg.teamMembers.length > 1;
+    const studentNameCell = hasTeam
+      ? reg.teamMembers.map((m, idx) => `${idx + 1}. ${m.name}`).join(' | ')
+      : reg.studentName || '—';
+    const mobileCell = hasTeam
+      ? reg.teamMembers.map((m) => m.mobileNumber).join(' | ')
+      : reg.mobileNumber || reg.rollNo || '—';
+    const classCell = hasTeam
+      ? reg.teamMembers.map((m) => m.studentClass).join(' | ')
+      : reg.studentClass || reg.className || '—';
+
     const row = {
       'Sr. No.': index + 1,
-      'Student Name': reg.studentName || '—',
-      'Mobile No': reg.mobileNumber || reg.rollNo || '—',
-      Class: reg.studentClass || reg.className || '—',
+      'Student Name': studentNameCell,
+      'Mobile No': mobileCell,
+      Class: classCell,
       College: getCollegeName(reg),
       ...(includeEventColumn ? { Event: reg.event || '—' } : {}),
       'Fee (₹)': reg.paidAmount || reg.eventFee || (reg.event === 'Founder Arena' ? 100 : 50),
