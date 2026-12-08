@@ -157,9 +157,11 @@ const AdminRegistrations = () => {
 
     const matchSearch =
       !search ||
-      r.studentName.toLowerCase().includes(q) ||
-      r.rollNo.toLowerCase().includes(q) ||
-      (r.collegeName || r.className || '').toLowerCase().includes(q) ||
+      (r.studentName || '').toLowerCase().includes(q) ||
+      (r.mobileNumber || '').toLowerCase().includes(q) ||
+      (r.studentClass || r.className || '').toLowerCase().includes(q) ||
+      (r.rollNo || '').toLowerCase().includes(q) ||
+      (r.collegeName || '').toLowerCase().includes(q) ||
       getCLName(r).toLowerCase().includes(q);
 
     const matchEvent =
@@ -265,7 +267,7 @@ const AdminRegistrations = () => {
             <input
               type="text"
               className="form-control"
-              placeholder="🔍  Search student, roll no, college, CL..."
+              placeholder="🔍  Search student, mobile, class, CL..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               style={{ width: 260 }}
@@ -296,7 +298,8 @@ const AdminRegistrations = () => {
                 <tr>
                   <th>#</th>
                   <th>Student Name</th>
-                  <th>Roll No</th>
+                  <th>Mobile No</th>
+                  <th>Class</th>
                   <th>College</th>
                   <th>Event</th>
                   <th>CL Name</th>
@@ -309,7 +312,7 @@ const AdminRegistrations = () => {
               <tbody>
                 {filtered.length === 0 ? (
                   <tr>
-                    <td colSpan="9" style={{ textAlign: 'center', padding: '36px', color: 'var(--text-muted)' }}>
+                    <td colSpan="10" style={{ textAlign: 'center', padding: '36px', color: 'var(--text-muted)' }}>
                       No registrations found.
                     </td>
                   </tr>
@@ -328,10 +331,11 @@ const AdminRegistrations = () => {
                       </td>
                       <td>
                         <code style={{ background: 'rgba(255,255,255,0.05)', padding: '2px 8px', borderRadius: 4, fontSize: '0.82rem' }}>
-                          {r.rollNo}
+                          {r.mobileNumber || r.rollNo || '—'}
                         </code>
                       </td>
-                      <td>{r.collegeName || r.className || '—'}</td>
+                      <td>{r.studentClass || r.className || '—'}</td>
+                      <td>{r.collegeName || '—'}</td>
                       <td><span style={{ color: 'var(--neon-blue)', fontSize: '0.85rem', fontWeight: 500 }}>{r.event}</span></td>
                       <td style={{ color: 'var(--gold)', fontWeight: 500 }}>{getCLName(r) || '—'}</td>
                       <td><StatusBadge status={r.status} /></td>

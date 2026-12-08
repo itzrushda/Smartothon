@@ -180,7 +180,7 @@ const AdminDashboard = () => {
               <table>
                 <thead>
                   <tr>
-                    <th>Student</th><th>Roll No</th><th>College</th><th>Event</th><th>Registered By (CL)</th><th>Status</th><th>Date</th><th>Actions</th>
+                    <th>Student</th><th>Mobile No</th><th>Class</th><th>College</th><th>Event</th><th>Registered By (CL)</th><th>Status</th><th>Date</th><th>Actions</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -195,8 +195,9 @@ const AdminDashboard = () => {
                           {r.studentName}
                         </button>
                       </td>
-                      <td>{r.rollNo}</td>
-                      <td>{r.collegeName || r.className}</td>
+                      <td>{r.mobileNumber || r.rollNo || '—'}</td>
+                      <td>{r.studentClass || r.className || '—'}</td>
+                      <td>{r.collegeName || '—'}</td>
                       <td><span style={{ color: 'var(--neon-blue)', fontSize: '0.85rem' }}>{r.event}</span></td>
                       <td style={{ color: 'var(--gold)', fontWeight: 500 }}>{r.clName || r.clId?.name || r.clId?.username || '—'}</td>
                       <td><span className={`badge badge-${r.status}`}>{r.status}</span></td>

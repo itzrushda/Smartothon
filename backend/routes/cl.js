@@ -8,13 +8,15 @@ const {
   serializeDocument,
 } = require('../firestoreStore');
 
-const allowedEvents = [
-  'Tech Battle',
-  'Blind Coding',
-  'Founder Arena',
-  'Palette of Pixels',
-  'Trail Hunt',
-];
+const EVENT_FEES = {
+  'Tech Battle': 50,
+  'Blind Coding': 50,
+  'Founder Arena': 100,
+  'Palette of Pixels': 50,
+  'Trail Hunt': 50,
+};
+
+const allowedEvents = Object.keys(EVENT_FEES);
 
 router.use(verifyCL);
 
@@ -38,26 +40,53 @@ router.get('/profile', async (req, res) => {
 
 router.post('/registrations', async (req, res) => {
   try {
-    const { studentName, rollNo } = req.body || {};
-    const events = Array.isArray(req.body?.events)
-      ? req.body.events
-      : typeof req.body?.event === 'string'
-        ? [req.body.event]
-        : [];
+    const { studentName, mobileNumber, studentClass, paymentScreenshot } = req.body || {};
+    const selectedEvent = typeof req.body?.event === 'string'
+      ? req.body.event.trim()
+      : Array.isArray(req.body?.events) && req.body.events.length === 1
+        ? String(req.body.events[0]).trim()
+        : '';
 
     if (
       typeof studentName !== 'string' || !studentName.trim() ||
-      typeof rollNo !== 'string' || !rollNo.trim() ||
-      events.length === 0
-    ) {
-      return res.status(400).json({ message: 'studentName, rollNo, and at least one event are required' });
-    }
-    if (
-      events.some(event => !allowedEvents.includes(event)) ||
-      new Set(events).size !== events.length
+      typeof mobileNumber !== 'string' || !mobileNumber.trim() ||
+      typeof studentClass !== 'string' || !studentClass.trim() ||
+      !selectedEvent
     ) {
       return res.status(400).json({
-        message: `Events must be unique and selected from: ${allowedEvents.join(', ')}`,
+        message: 'Student name, mobile number, class, and event are required',
+      });
+    }
+
+    if (!/^\d{10}$/.test(mobileNumber.trim())) {
+      return res.status(400).json({
+        message: 'Please enter a valid 10-digit mobile number',
+      });
+    }
+
+    if (!allowedEvents.includes(selectedEvent)) {
+      return res.status(400).json({
+        message: `Event must be selected from: ${allowedEvents.join(', ')}`,
+      });
+    }
+
+    const expectedFee = EVENT_FEES[selectedEvent];
+    const parsedPaidAmount = Number(req.body?.paidAmount);
+    if (!Number.isFinite(parsedPaidAmount) || parsedPaidAmount !== expectedFee) {
+      return res.status(400).json({
+        message: `Exact payment of ₹${expectedFee} is required for ${selectedEvent}. Less or more payment is not allowed.`,
+      });
+    }
+
+    if (typeof paymentScreenshot !== 'string' || !paymentScreenshot.startsWith('data:image/')) {
+      return res.status(400).json({
+        message: 'Payment screenshot image is required',
+      });
+    }
+
+    if (paymentScreenshot.length > 900000) {
+      return res.status(400).json({
+        message: 'Payment screenshot is too large. Please upload a smaller image.',
       });
     }
 
@@ -68,51 +97,43 @@ router.post('/registrations', async (req, res) => {
     }
 
     const cl = clSnapshot.data();
-    const collegeName = cl.collegeName || cl.className;
-    if (!collegeName) {
-      return res.status(400).json({ message: 'CL account is missing a college name' });
-    }
-
+    const collegeName = cl.collegeName || cl.className || '';
     const now = new Date();
-    const batch = db.batch();
-    const registrationRefs = events.map(() => db.collection('registrations').doc());
-    registrationRefs.forEach((registrationRef, index) => {
-      batch.create(registrationRef, {
-        studentName: studentName.trim(),
-        rollNo: rollNo.trim(),
-        collegeName,
-        event: events[index],
-        clId: clRef.id,
-        clName: cl.name || '',
-        clUsername: cl.username || '',
-        status: 'pending',
-        rejectionReason: '',
-        submittedAt: now,
-        createdAt: now,
-        updatedAt: now,
-      });
-    });
-    await batch.commit();
+    const registrationRef = db.collection('registrations').doc();
 
-    const registrations = registrationRefs.map((registrationRef, index) => ({
-      _id: registrationRef.id,
+    const record = {
       studentName: studentName.trim(),
-      rollNo: rollNo.trim(),
+      mobileNumber: mobileNumber.trim(),
+      studentClass: studentClass.trim(),
       collegeName,
-      event: events[index],
+      event: selectedEvent,
+      eventFee: expectedFee,
+      paidAmount: parsedPaidAmount,
+      paymentScreenshot,
       clId: clRef.id,
       clName: cl.name || '',
       clUsername: cl.username || '',
       status: 'pending',
       rejectionReason: '',
+      submittedAt: now,
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    await registrationRef.create(record);
+
+    const registration = {
+      _id: registrationRef.id,
+      ...record,
       submittedAt: now.toISOString(),
       createdAt: now.toISOString(),
       updatedAt: now.toISOString(),
-    }));
+    };
 
     return res.status(201).json({
       message: 'Registration submitted successfully',
-      registrations,
+      registration,
+      registrations: [registration],
     });
   } catch (err) {
     console.error('Submit registration error:', err);

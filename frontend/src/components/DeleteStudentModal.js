@@ -11,7 +11,8 @@ const DeleteStudentModal = ({ student, onClose, onConfirm, loading = false }) =>
       </p>
       <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)', marginBottom: 22 }}>
         {student?.event ? `Event: ${student.event} · ` : ''}
-        {student?.rollNo ? `Roll No: ${student.rollNo}` : ''}
+        {student?.studentClass || student?.className ? `Class: ${student.studentClass || student.className} · ` : ''}
+        {student?.mobileNumber ? `Mobile: ${student.mobileNumber}` : student?.rollNo ? `Roll No: ${student.rollNo}` : ''}
         <br />
         This action cannot be undone.
       </p>

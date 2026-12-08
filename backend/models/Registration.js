@@ -10,14 +10,15 @@ const EVENTS = [
 
 const registrationSchema = new mongoose.Schema(
   {
-    studentName: { type: String, required: true, trim: true },
-    rollNo:      { type: String, required: true, trim: true },
-    collegeName: {
-      type: String,
-      trim: true,
-      required() { return !this.className; },
-    },
-    className:   { type: String, trim: true },
+    studentName:       { type: String, required: true, trim: true },
+    mobileNumber:      { type: String, required: true, trim: true },
+    studentClass:      { type: String, required: true, trim: true },
+    rollNo:            { type: String, trim: true },
+    collegeName:       { type: String, trim: true },
+    className:         { type: String, trim: true },
+    eventFee:          { type: Number },
+    paidAmount:        { type: Number },
+    paymentScreenshot: { type: String, required: true },
     event: {
       type: String,
       required: true,

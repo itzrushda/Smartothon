@@ -46,7 +46,11 @@ const CLDashboard = () => {
   const formatDate = (d) => new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 
   const filtered = registrations.filter(r =>
-    !search || r.studentName.toLowerCase().includes(search.toLowerCase()) || r.rollNo.toLowerCase().includes(search.toLowerCase())
+    !search ||
+    r.studentName?.toLowerCase().includes(search.toLowerCase()) ||
+    (r.mobileNumber || '').toLowerCase().includes(search.toLowerCase()) ||
+    (r.studentClass || r.className || '').toLowerCase().includes(search.toLowerCase()) ||
+    (r.rollNo || '').toLowerCase().includes(search.toLowerCase())
   );
 
   return (
@@ -119,11 +123,11 @@ const CLDashboard = () => {
             <div className="table-wrapper" style={{ border: 'none' }}>
               <table>
                 <thead>
-                  <tr><th>#</th><th>Student Name</th><th>Roll No</th><th>CL Name</th><th>Event</th><th>Status</th><th>Submitted</th><th>Remarks</th><th>Details</th></tr>
+                  <tr><th>#</th><th>Student Name</th><th>Mobile No</th><th>Class</th><th>CL Name</th><th>Event</th><th>Status</th><th>Submitted</th><th>Remarks</th><th>Details</th></tr>
                 </thead>
                 <tbody>
                   {filtered.length === 0 ? (
-                    <tr><td colSpan={9} style={{ textAlign: 'center', padding: '40px', color: 'var(--text-muted)' }}>
+                    <tr><td colSpan={10} style={{ textAlign: 'center', padding: '40px', color: 'var(--text-muted)' }}>
                       No registrations yet. <Link to="/cl/register" style={{ color: '#ffd700' }}>Register one →</Link>
                     </td></tr>
                   ) : filtered.map((r, i) => (
@@ -138,7 +142,8 @@ const CLDashboard = () => {
                           {r.studentName}
                         </button>
                       </td>
-                      <td><code style={{ background: 'rgba(255,255,255,0.05)', padding: '2px 7px', borderRadius: 4, fontSize: '0.82rem' }}>{r.rollNo}</code></td>
+                      <td><code style={{ background: 'rgba(255,255,255,0.05)', padding: '2px 7px', borderRadius: 4, fontSize: '0.82rem' }}>{r.mobileNumber || r.rollNo || '—'}</code></td>
+                      <td>{r.studentClass || r.className || '—'}</td>
                       <td style={{ color: 'var(--gold)', fontSize: '0.85rem', fontWeight: 500 }}>{r.clName || user?.name || user?.username || '—'}</td>
                       <td><span style={{ color: 'var(--neon-blue)', fontSize: '0.85rem' }}>{r.event}</span></td>
                       <td><StatusBadge status={r.status} /></td>

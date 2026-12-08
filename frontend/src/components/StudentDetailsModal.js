@@ -1,6 +1,14 @@
 import React from 'react';
 import Modal from './Modal';
 
+const EVENT_FEES = {
+  'Tech Battle': 50,
+  'Blind Coding': 50,
+  'Founder Arena': 100,
+  'Palette of Pixels': 50,
+  'Trail Hunt': 50,
+};
+
 const StudentDetailsModal = ({
   student,
   onClose,
@@ -24,9 +32,16 @@ const StudentDetailsModal = ({
 
   const rows = [
     { label: 'Student Name', value: student.studentName, highlight: '#fff' },
-    { label: 'Roll Number', value: student.rollNo },
-    { label: 'College', value: student.collegeName || student.className || '—' },
+    { label: 'Mobile Number', value: student.mobileNumber || '—' },
+    { label: 'Class', value: student.studentClass || student.className || '—' },
+    ...(student.rollNo ? [{ label: 'Roll Number', value: student.rollNo }] : []),
+    { label: 'College', value: student.collegeName || '—' },
     { label: 'Event', value: student.event, highlight: 'var(--neon-blue)' },
+    {
+      label: 'Event Fee / Paid',
+      value: `₹${student.paidAmount || student.eventFee || EVENT_FEES[student.event] || '—'}`,
+      highlight: 'var(--success)',
+    },
     {
       label: 'Registered By (CL)',
       value: clUsername && clName !== clUsername ? `${clName} (@${clUsername})` : clName,
@@ -82,6 +97,33 @@ const StudentDetailsModal = ({
             </div>
           ))}
         </div>
+
+        {student.paymentScreenshot && (
+          <div style={{
+            background: 'rgba(255,255,255,0.02)',
+            border: '1px solid var(--border-color)',
+            borderRadius: 'var(--radius-sm)',
+            padding: 14,
+          }}>
+            <div style={{ fontSize: '0.78rem', textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--text-muted)', marginBottom: 10 }}>
+              💳 Payment Screenshot
+            </div>
+            <a href={student.paymentScreenshot} target="_blank" rel="noreferrer" title="Open full screenshot">
+              <img
+                src={student.paymentScreenshot}
+                alt="Payment screenshot"
+                style={{
+                  width: '100%',
+                  maxHeight: 260,
+                  objectFit: 'contain',
+                  borderRadius: 8,
+                  background: '#080c17',
+                  border: '1px solid rgba(0,212,255,0.25)',
+                }}
+              />
+            </a>
+          </div>
+        )}
 
         {student.status === 'rejected' && reason && (
           <div className="alert alert-error" style={{ marginBottom: 0 }}>
