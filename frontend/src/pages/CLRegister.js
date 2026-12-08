@@ -432,7 +432,7 @@ const CLRegister = () => {
             </button>
 
             <div className="alert alert-warning" style={{ marginTop: 16, marginBottom: 0 }}>
-              ⏳ <strong>Note:</strong> 24 hours ke baad Admin payment verify karke registration approve karega.
+              ⏳ <strong>Note:</strong> After payment verification, the Admin will approve your registration after 24 hours.
             </div>
           </form>
         </div>
