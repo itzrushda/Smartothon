@@ -14,6 +14,7 @@ const EVENT_FEES = {
   'Founder Arena': 100,
   'Palette of Pixels': 50,
   'Trail Hunt': 50,
+  'IoT Workshop': 99,
 };
 
 const allowedEvents = Object.keys(EVENT_FEES);

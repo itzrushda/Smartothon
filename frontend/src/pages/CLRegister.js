@@ -9,6 +9,7 @@ const EVENTS = [
   { value: 'Founder Arena', icon: '🚀', color: '#ffd700', fee: 100 },
   { value: 'Palette of Pixels', icon: '🎨', color: '#ff9500', fee: 50 },
   { value: 'Trail Hunt', icon: '🗺️', color: '#10b981', fee: 50 },
+  { value: 'IoT Workshop', icon: '🔌', color: '#06b6d4', fee: 99 },
 ];
 
 const UPI_ID = 'chanu1512-3@okicici';

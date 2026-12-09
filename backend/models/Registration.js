@@ -6,6 +6,7 @@ const EVENTS = [
   'Founder Arena',
   'Palette of Pixels',
   'Trail Hunt',
+  'IoT Workshop',
 ];
 
 const registrationSchema = new mongoose.Schema(

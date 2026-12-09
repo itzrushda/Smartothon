@@ -7,6 +7,7 @@ const EVENTS = [
   { icon: '🚀', name: 'Founder Arena', desc: 'Pitch your startup idea to expert judges', color: '#ffd700' },
   { icon: '🎨', name: 'Palette of Pixels', desc: 'Digital art and creative design competition', color: '#ff9500' },
   { icon: '🗺️', name: 'Trail Hunt', desc: 'Navigate clues and solve the mystery trail', color: '#10b981' },
+  { icon: '🔌', name: 'IoT Workshop', desc: 'Hands-on Internet of Things workshop', color: '#06b6d4' },
 ];
 
 const AnimatedCircuit = () => {

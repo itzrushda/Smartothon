@@ -12,7 +12,8 @@ const EVENTS = [
   'Blind Coding',
   'Founder Arena',
   'Palette of Pixels',
-  'Trail Hunt'
+  'Trail Hunt',
+  'IoT Workshop',
 ];
 
 const TABS = ['all', 'pending', 'approved', 'rejected'];

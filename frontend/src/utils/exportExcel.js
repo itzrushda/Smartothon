@@ -1,12 +1,15 @@
 import * as XLSX from 'xlsx';
 
-export const SMARTOTHON_EVENTS = [
-  'Tech Battle',
-  'Blind Coding',
-  'Founder Arena',
-  'Palette of Pixels',
-  'Trail Hunt',
-];
+export const EVENT_FEES = {
+  'Tech Battle': 50,
+  'Blind Coding': 50,
+  'Founder Arena': 100,
+  'Palette of Pixels': 50,
+  'Trail Hunt': 50,
+  'IoT Workshop': 99,
+};
+
+export const SMARTOTHON_EVENTS = Object.keys(EVENT_FEES);
 
 function sanitizeSheetName(name, usedNames) {
   const clean = (name || 'Other').replace(/[:\\/?*[\]]/g, '').trim().slice(0, 31) || 'Sheet';
@@ -89,7 +92,7 @@ function buildStudentSheet(regs, headers, includeEventColumn) {
       Class: classCell,
       College: getCollegeName(reg),
       ...(includeEventColumn ? { Event: reg.event || '—' } : {}),
-      'Fee (₹)': reg.paidAmount || reg.eventFee || (reg.event === 'Founder Arena' ? 100 : 50),
+      'Fee (₹)': reg.paidAmount || reg.eventFee || EVENT_FEES[reg.event] || 50,
       'Registered By (CL)': getCLDisplay(reg),
       'Payment Screenshot': reg.paymentScreenshot ? 'Uploaded' : 'Not Uploaded',
       Status: formatStatusLabel(reg.status),
